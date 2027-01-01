@@ -2,6 +2,18 @@
 
 A small, repeatable pipeline that reads messy Excel workbooks, maps inconsistent columns onto a defined schema, validates each row, and upserts the accepted records into a relational database.
 
+![Before and after: a messy equipment register workbook, the loaded assets table, and the rejected-rows report](docs/images/before-after.png)
+
+## Quick start on Windows
+
+Python 3.10 or later is required ([python.org](https://www.python.org/downloads/)).
+
+Double-click `run.bat` in the repository folder. It creates a virtual environment in `.venv`, installs the package, regenerates the sample workbooks, creates the database, and loads the workbooks.
+
+When it finishes, open `data\equipment.db` (for example in a SQLite browser) and `reports\rejected_rows.csv`.
+
+The rest of this README describes the project in detail, including manual setup for Windows, Linux and macOS.
+
 The default store is SQLite. The same code writes to PostgreSQL when the database URL is changed. Re-running the load updates existing keys instead of inserting duplicates, and every run writes a rejected-rows report for anything that could not be loaded.
 
 ## The problem
@@ -250,6 +262,12 @@ pytest
 The suite covers config loading, header detection, type coercion, validation, de-duplication, upsert, the command-line interface, a full load of the generated workbooks, and a second run that must leave table counts unchanged.
 
 GitHub Actions runs the same steps on push and pull request (see `.github/workflows/tests.yml`).
+
+## Related projects
+
+- [excel-to-powerbi](https://github.com/HaydenKSmith/excel-to-powerbi): Clean a messy Excel operations workbook with Power Query and build a star-schema Power BI dashboard.
+- [excel-report-automation](https://github.com/HaydenKSmith/excel-report-automation): Consolidate weekly site timesheets from several Excel workbooks into one validated master workbook.
+- [pdf-table-extractor](https://github.com/HaydenKSmith/pdf-table-extractor): Extract line-item tables from digital and scanned PDF invoices into Excel.
 
 ## Licence
 

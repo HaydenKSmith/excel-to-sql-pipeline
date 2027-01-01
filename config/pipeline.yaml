@@ -1,0 +1,193 @@
+# Column mapping and validation rules for the equipment-records load.
+# Header names in the workbooks do not need to match these canonical names;
+# each column lists the aliases the reader will accept.
+
+database:
+  url: sqlite:///data/equipment.db
+
+paths:
+  input_dir: sample_data/workbooks
+  report_dir: reports
+
+reader:
+  header_search_rows: 15
+
+# Sources are loaded in this order so foreign keys resolve:
+# locations, then assets, then maintenance events.
+sources:
+  - id: locations
+    table: locations
+    workbook: facilities_register.xlsx
+    sheet: Sites
+    key: [location_code]
+    columns:
+      location_code:
+        aliases: ["Site Code", "Location Code", "Loc ID", "location_id", "Site ID"]
+        type: string
+        required: true
+      name:
+        aliases: ["Site Name", "Location Name", "Name", "Site"]
+        type: string
+        required: true
+      building:
+        aliases: ["Building", "Bldg", "Block"]
+        type: string
+      floor:
+        aliases: ["Floor", "Level", "Storey"]
+        type: string
+
+  - id: assets_register
+    table: assets
+    workbook: facilities_register.xlsx
+    sheet: Equipment
+    key: [asset_tag]
+    foreign_keys:
+      - column: location_code
+        references: locations.location_code
+    columns:
+      asset_tag:
+        aliases: ["Asset Tag", "asset_id", "Tag #", "ASSET TAG", "Equipment ID"]
+        type: string
+        required: true
+      name:
+        aliases: ["Description", "Asset Name", "Equipment", "Name"]
+        type: string
+        required: true
+      category:
+        aliases: ["Category", "Type", "Class"]
+        type: string
+      location_code:
+        aliases: ["Site", "Location", "Loc", "Site Code"]
+        type: string
+      status:
+        aliases: ["Status", "State", "Condition"]
+        type: string
+        required: true
+        allowed: [in_service, out_of_service, spare, retired]
+        value_aliases:
+          "in service": in_service
+          "in-service": in_service
+          inservice: in_service
+          active: in_service
+          "out of service": out_of_service
+          "out-of-service": out_of_service
+          down: out_of_service
+          spare: spare
+          standby: spare
+          retired: retired
+          disposed: retired
+      serial_number:
+        aliases: ["Serial No", "Serial Number", "Serial", "S/N"]
+        type: string
+      manufacturer:
+        aliases: ["Manufacturer", "Make", "Maker"]
+        type: string
+      model:
+        aliases: ["Model", "Model No"]
+        type: string
+      acquired_on:
+        aliases: ["Acquired", "Acquired On", "Purchase Date", "In Service Date"]
+        type: date
+      requires_calibration:
+        aliases: ["Needs Calibration", "Calibration Required", "Calibrate"]
+        type: boolean
+
+  # A later workbook that uses different headers and updates some of the
+  # same asset tags. Upsert keeps one row per tag.
+  - id: assets_refresh
+    table: assets
+    workbook: equipment_refresh.xlsx
+    sheet: Assets
+    key: [asset_tag]
+    foreign_keys:
+      - column: location_code
+        references: locations.location_code
+    columns:
+      asset_tag:
+        aliases: ["Equipment ID", "Asset Tag", "Tag"]
+        type: string
+        required: true
+      name:
+        aliases: ["Equipment", "Description", "Asset Name"]
+        type: string
+        required: true
+      category:
+        aliases: ["Class", "Category"]
+        type: string
+      location_code:
+        aliases: ["Loc", "Site", "Location"]
+        type: string
+      status:
+        aliases: ["State", "Status"]
+        type: string
+        required: true
+        allowed: [in_service, out_of_service, spare, retired]
+        value_aliases:
+          "in service": in_service
+          "in-service": in_service
+          active: in_service
+          "out of service": out_of_service
+          down: out_of_service
+          spare: spare
+          standby: spare
+          retired: retired
+      serial_number:
+        aliases: ["S/N", "Serial No", "Serial"]
+        type: string
+      manufacturer:
+        aliases: ["Make", "Manufacturer"]
+        type: string
+      model:
+        aliases: ["Model No", "Model"]
+        type: string
+      acquired_on:
+        aliases: ["In Service Date", "Acquired", "Purchase Date"]
+        type: date
+      requires_calibration:
+        aliases: ["Calibrate", "Needs Calibration"]
+        type: boolean
+
+  - id: maintenance
+    table: maintenance_events
+    workbook: workshop_log.xlsx
+    sheet: Work Orders
+    key: [work_order_id]
+    foreign_keys:
+      - column: asset_tag
+        references: assets.asset_tag
+    columns:
+      work_order_id:
+        aliases: ["WO Number", "Work Order", "WO #", "Job No"]
+        type: string
+        required: true
+      asset_tag:
+        aliases: ["Asset", "Asset Tag", "Equipment ID"]
+        type: string
+        required: true
+      performed_on:
+        aliases: ["Date", "Work Date", "Completed", "Performed On"]
+        type: date
+        required: true
+      maintenance_type:
+        aliases: ["Type", "Work Type", "Job Type"]
+        type: string
+        allowed: [inspection, repair, calibration, preventive]
+        value_aliases:
+          inspect: inspection
+          inspection: inspection
+          repair: repair
+          breakdown: repair
+          calibrate: calibration
+          calibration: calibration
+          pm: preventive
+          preventive: preventive
+          "preventive maintenance": preventive
+      technician:
+        aliases: ["Technician", "Tech", "Engineer"]
+        type: string
+      hours:
+        aliases: ["Hours", "Labour Hours", "Duration"]
+        type: number
+      notes:
+        aliases: ["Notes", "Comments", "Work Done"]
+        type: string
